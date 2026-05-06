@@ -1,0 +1,1726 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ระบบค้นหาทะเบียนคนต่างด้าว · มติ ครม. 24 ก.ย. 67</title>
+<meta name="ext-resource-dependency" content="./data.json" data-resource-id="dataJson" />
+<template id="__bundler_thumbnail" data-bg-color="#1f4e79">
+  <svg viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg">
+    <rect width="1200" height="800" fill="#1f4e79"/>
+    <circle cx="600" cy="340" r="130" fill="#f4d287" stroke="#fff" stroke-width="6"/>
+    <text x="600" y="375" text-anchor="middle" font-family="sans-serif" font-size="90" font-weight="700" fill="#1a3a5c">ตม</text>
+    <rect x="350" y="520" width="500" height="14" rx="4" fill="rgba(255,255,255,0.4)"/>
+    <rect x="400" y="560" width="400" height="10" rx="3" fill="rgba(255,255,255,0.25)"/>
+    <rect x="0" y="780" width="1200" height="20" fill="#a37b32"/>
+  </svg>
+</template>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f4f3ee;
+    --paper:#ffffff;
+    --ink:#1a1d24;
+    --ink-2:#3a4150;
+    --muted:#6b7180;
+    --line:#d8d5cc;
+    --line-soft:#e8e5dc;
+    --accent:#1f4e79;       /* gov blue */
+    --accent-2:#2d6da3;
+    --gold:#a37b32;
+    --red:#9a2222;
+    --green:#2f6e3c;
+    --amber:#a76a13;
+    --chip:#eef0f3;
+    --hl:#fff3a8;
+    --shadow:0 1px 0 rgba(20,22,30,0.04), 0 8px 24px -12px rgba(20,22,30,0.18);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans Thai',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  body{min-height:100vh}
+  .mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-feature-settings:"tnum"}
+
+  /* ========= Header ========= */
+  header.app{
+    background:linear-gradient(180deg,#1a3a5c 0%,#1f4e79 100%);
+    color:#f6f1e3;
+    border-bottom:3px solid var(--gold);
+  }
+  .app-bar{
+    max-width:1400px;margin:0 auto;padding:18px 24px;
+    display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+  }
+  .crest{
+    width:46px;height:46px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #f4d287, #c9962f 60%, #7a5a13);
+    display:grid;place-items:center;color:#1a3a5c;font-weight:700;font-size:18px;
+    box-shadow:inset 0 0 0 2px #f6f1e3, 0 2px 6px rgba(0,0,0,.25);
+    flex:none;
+  }
+  .titles{display:flex;flex-direction:column;gap:2px;line-height:1.15}
+  .title-th{font-size:18px;font-weight:600;letter-spacing:0.2px}
+  .title-sub{font-size:12px;color:#cdd9e6;letter-spacing:0.4px;text-transform:uppercase;font-weight:500}
+  .header-stats{margin-left:auto;display:flex;gap:14px;flex-wrap:wrap}
+  .header-stat{
+    background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.08);
+    padding:8px 14px;border-radius:6px;
+    display:flex;flex-direction:column;
+  }
+  .header-stat .n{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:18px;color:#fff}
+  .header-stat .l{font-size:11px;color:#cdd9e6;text-transform:uppercase;letter-spacing:0.3px}
+
+  /* ========= Search bar ========= */
+  .search-wrap{
+    max-width:1400px;margin:0 auto;padding:20px 24px 8px;
+  }
+  .search-card{
+    background:var(--paper);border:1px solid var(--line);border-radius:8px;
+    padding:14px;box-shadow:var(--shadow);
+  }
+  .search-row{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}
+  .search-input-wrap{
+    position:relative;flex:1;min-width:280px;
+    display:flex;align-items:center;background:#fafaf6;border:1.5px solid var(--line);border-radius:6px;
+    padding:0 12px;transition:border-color .15s,background .15s;
+  }
+  .search-input-wrap:focus-within{border-color:var(--accent);background:#fff}
+  .search-input-wrap svg{flex:none;color:var(--muted)}
+  .search-input-wrap input{
+    flex:1;border:0;background:transparent;outline:none;
+    padding:14px 10px;font-size:16px;font-family:inherit;color:var(--ink);
+  }
+  .search-input-wrap .clear{
+    background:transparent;border:0;padding:6px;color:var(--muted);cursor:pointer;border-radius:4px;
+    display:none;
+  }
+  .search-input-wrap .clear:hover{background:var(--chip);color:var(--ink)}
+  .search-input-wrap.has-value .clear{display:inline-flex}
+
+  .field-toggle{
+    display:flex;background:#fafaf6;border:1.5px solid var(--line);border-radius:6px;padding:3px;
+    align-items:center;
+  }
+  .field-toggle button{
+    background:transparent;border:0;padding:8px 12px;font-family:inherit;font-size:13px;color:var(--ink-2);
+    cursor:pointer;border-radius:4px;font-weight:500;white-space:nowrap;
+  }
+  .field-toggle button.active{background:var(--accent);color:#fff}
+  .field-toggle button:not(.active):hover{color:var(--accent)}
+
+  .search-meta{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    margin-top:10px;padding-top:10px;border-top:1px dashed var(--line-soft);
+    font-size:13px;color:var(--muted);flex-wrap:wrap;
+  }
+  .search-meta .results-count strong{color:var(--ink);font-family:'IBM Plex Mono',monospace}
+  .search-meta .right{display:flex;gap:8px;align-items:center}
+  .sort-select{
+    background:#fafaf6;border:1px solid var(--line);border-radius:5px;
+    padding:6px 10px;font-family:inherit;font-size:13px;color:var(--ink-2);cursor:pointer;
+  }
+
+  /* ========= Layout ========= */
+  .main{
+    max-width:1400px;margin:0 auto;padding:8px 24px 80px;
+    display:grid;grid-template-columns:260px 1fr;gap:20px;
+  }
+  @media(max-width:880px){
+    .main{grid-template-columns:1fr;}
+    aside.filters{position:sticky;top:0;z-index:5}
+  }
+
+  /* ========= Filters sidebar ========= */
+  aside.filters{
+    background:var(--paper);border:1px solid var(--line);border-radius:8px;
+    padding:0;height:fit-content;
+    box-shadow:var(--shadow);
+    overflow:hidden;
+  }
+  .filter-head{
+    padding:12px 16px;background:#f9f7ef;border-bottom:1px solid var(--line);
+    display:flex;align-items:center;justify-content:space-between;
+  }
+  .filter-head h3{margin:0;font-size:13px;font-weight:600;color:var(--ink-2);text-transform:uppercase;letter-spacing:0.4px}
+  .filter-head button{
+    background:transparent;border:0;color:var(--accent);font-size:12px;cursor:pointer;font-family:inherit;
+    text-decoration:underline;text-decoration-color:rgba(31,78,121,0.3);text-underline-offset:2px;
+  }
+  .filter-head button:hover{text-decoration-color:var(--accent)}
+  .filter-section{padding:14px 16px;border-bottom:1px solid var(--line-soft)}
+  .filter-section:last-child{border-bottom:0}
+  .filter-section h4{
+    margin:0 0 10px;font-size:11px;font-weight:600;color:var(--muted);
+    text-transform:uppercase;letter-spacing:0.5px;
+  }
+  .filter-opt{
+    display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13px;cursor:pointer;
+    user-select:none;color:var(--ink-2);
+  }
+  .filter-opt:hover{color:var(--accent)}
+  .filter-opt input{accent-color:var(--accent);margin:0;width:14px;height:14px}
+  .filter-opt .label{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .filter-opt .count{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);
+    background:var(--chip);padding:1px 6px;border-radius:10px;flex:none;
+  }
+  .filter-opt input:checked ~ .label{color:var(--ink);font-weight:500}
+
+  /* ========= Cards ========= */
+  .results{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+  .card{
+    background:var(--paper);border:1px solid var(--line);border-radius:8px;
+    padding:0;cursor:pointer;transition:transform .12s,border-color .12s,box-shadow .12s;
+    overflow:hidden;display:flex;flex-direction:column;
+    box-shadow:0 1px 0 rgba(20,22,30,0.04);
+  }
+  .card:hover{
+    transform:translateY(-2px);border-color:var(--accent);
+    box-shadow:0 1px 0 rgba(20,22,30,0.04), 0 12px 28px -16px rgba(31,78,121,0.45);
+  }
+  .card-top{
+    padding:12px 14px 8px;display:flex;align-items:flex-start;gap:10px;
+    border-bottom:1px dashed var(--line-soft);
+  }
+  .avatar{
+    width:42px;height:42px;border-radius:50%;flex:none;
+    display:grid;place-items:center;font-weight:600;font-size:15px;color:#fff;
+    background:linear-gradient(135deg,#3a6da8,#1f4e79);
+    box-shadow:inset 0 0 0 2px rgba(255,255,255,.2);
+  }
+  .avatar.f{background:linear-gradient(135deg,#a64873,#7a2c52)}
+  .avatar.u{background:linear-gradient(135deg,#6b7180,#3a4150)}
+  .name-block{flex:1;min-width:0}
+  .name-block .name{
+    font-size:15px;font-weight:600;color:var(--ink);line-height:1.25;
+    overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  }
+  .name-block .meta{
+    font-size:12px;color:var(--muted);margin-top:3px;
+    display:flex;gap:8px;flex-wrap:wrap;align-items:center;
+  }
+  .badge{
+    display:inline-flex;align-items:center;gap:4px;
+    padding:2px 8px;border-radius:10px;font-size:11px;font-weight:500;
+    border:1px solid transparent;line-height:1.4;white-space:nowrap;
+  }
+  .badge-status-ok{background:#e7f1e8;color:var(--green);border-color:#c4dec8}
+  .badge-status-have{background:#fff4dd;color:var(--amber);border-color:#f0d9a8}
+  .badge-status-other{background:var(--chip);color:var(--ink-2);border-color:var(--line)}
+  .badge-gender-m{background:#e3edf7;color:#264e7a;border-color:#c9d8ea}
+  .badge-gender-f{background:#f7e3ec;color:#7a2c52;border-color:#eac9d8}
+  .badge-gender-u{background:var(--chip);color:var(--muted);border-color:var(--line)}
+  .badge-nat{background:#f0ebe0;color:#5a4a26;border-color:#d8cfb8}
+
+  .card-body{padding:10px 14px 12px;display:flex;flex-direction:column;gap:7px;flex:1}
+  .row{display:flex;gap:10px;font-size:12.5px;line-height:1.4;align-items:flex-start}
+  .row .k{
+    color:var(--muted);min-width:78px;flex:none;
+    font-size:11px;text-transform:uppercase;letter-spacing:0.3px;font-weight:500;padding-top:1px;
+  }
+  .row .v{color:var(--ink-2);flex:1;word-break:break-word;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .row .v.mono{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--ink)}
+
+  .card-foot{
+    padding:8px 14px;background:#fafaf6;border-top:1px solid var(--line-soft);
+    display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);
+  }
+  .card-foot .doc{font-family:'IBM Plex Mono',monospace;color:var(--ink-2)}
+  .card-foot .view{color:var(--accent);font-weight:500;display:flex;align-items:center;gap:3px}
+
+  mark.hl{background:var(--hl);color:var(--ink);padding:0 1px;border-radius:2px;font-weight:500}
+
+  .empty{
+    grid-column:1/-1;text-align:center;padding:80px 20px;color:var(--muted);
+    background:var(--paper);border:1px dashed var(--line);border-radius:8px;
+  }
+  .empty .big{font-size:48px;margin-bottom:8px;opacity:0.4}
+  .empty h3{margin:0 0 6px;color:var(--ink-2);font-weight:600}
+
+  .load-more{
+    grid-column:1/-1;display:flex;justify-content:center;padding:14px;
+  }
+  .load-more button{
+    background:var(--paper);border:1px solid var(--accent);color:var(--accent);
+    padding:10px 24px;border-radius:6px;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;
+  }
+  .load-more button:hover{background:var(--accent);color:#fff}
+
+  /* ========= Modal ========= */
+  .modal-bg{
+    position:fixed;inset:0;background:rgba(20,22,30,0.55);backdrop-filter:blur(2px);
+    display:none;align-items:flex-start;justify-content:center;z-index:50;padding:24px;overflow-y:auto;
+  }
+  .modal-bg.open{display:flex}
+  .modal{
+    background:var(--paper);max-width:780px;width:100%;border-radius:10px;border:1px solid var(--line);
+    overflow:hidden;box-shadow:0 24px 60px -12px rgba(0,0,0,.4);margin:auto 0;
+    animation:modalIn .2s ease-out;
+  }
+  @keyframes modalIn{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+  .modal-head{
+    padding:20px 24px;background:linear-gradient(180deg,#1a3a5c,#1f4e79);color:#fff;
+    display:flex;align-items:flex-start;gap:14px;border-bottom:3px solid var(--gold);
+  }
+  .modal-head .avatar{width:56px;height:56px;font-size:20px}
+  .modal-head .info{flex:1;min-width:0}
+  .modal-head h2{margin:0;font-size:22px;line-height:1.2;font-weight:600}
+  .modal-head .sub{margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;font-size:13px;color:#cdd9e6}
+  .modal-head .close{
+    background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:#fff;
+    width:34px;height:34px;border-radius:6px;cursor:pointer;display:grid;place-items:center;flex:none;
+  }
+  .modal-head .close:hover{background:rgba(255,255,255,0.2)}
+  .modal-body{padding:24px}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:0;border:1px solid var(--line-soft);border-radius:6px;overflow:hidden}
+  @media(max-width:560px){.grid{grid-template-columns:1fr}}
+  .grid .cell{
+    padding:12px 14px;display:flex;flex-direction:column;gap:3px;
+    border-bottom:1px solid var(--line-soft);border-right:1px solid var(--line-soft);
+  }
+  .grid .cell:nth-child(2n){border-right:0}
+  .grid .cell.full{grid-column:1/-1;border-right:0}
+  .grid .cell .k{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:0.4px;font-weight:600}
+  .grid .cell .v{font-size:14px;color:var(--ink);word-break:break-word;line-height:1.45}
+  .grid .cell .v.mono{font-family:'IBM Plex Mono',monospace;font-size:13.5px}
+  .modal-foot{
+    padding:14px 24px;background:#fafaf6;border-top:1px solid var(--line);
+    display:flex;justify-content:flex-end;gap:8px;
+  }
+  .btn{
+    border:1px solid var(--line);background:var(--paper);color:var(--ink-2);
+    padding:9px 18px;border-radius:6px;font-family:inherit;font-size:13.5px;cursor:pointer;font-weight:500;
+    display:inline-flex;align-items:center;gap:6px;
+  }
+  .btn:hover{border-color:var(--ink-2);color:var(--ink)}
+  .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btn.primary:hover{background:#163e63;border-color:#163e63;color:#fff}
+
+  /* ========= Print (single record) ========= */
+  @media print{
+    body{background:#fff}
+    header.app, .search-wrap, aside.filters, .results, .modal-bg, .modal-foot, .modal-head .close{display:none !important}
+    .modal-bg.open{display:block !important;position:static;background:#fff;padding:0}
+    .modal{box-shadow:none;border:0;max-width:100%}
+    .modal-head{background:#1f4e79 !important;color:#fff !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .grid .cell{break-inside:avoid}
+    .print-stamp{display:block !important}
+  }
+  .print-stamp{display:none;padding:14px 24px;border-top:1px dashed var(--line);font-size:11px;color:var(--muted);font-style:italic}
+
+  /* loader */
+  .loader{
+    position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:100;
+  }
+  .loader.hide{display:none}
+  .loader .box{display:flex;flex-direction:column;align-items:center;gap:14px;color:var(--ink-2)}
+  .spinner{width:36px;height:36px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin 0.7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ========= Admin ========= */
+  .admin-btn{
+    background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);color:#f6f1e3;
+    padding:8px 14px;border-radius:6px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:500;
+    display:inline-flex;align-items:center;gap:6px;
+  }
+  .admin-btn:hover{background:rgba(255,255,255,0.15)}
+  .admin-btn.active{background:var(--gold);border-color:#c9962f;color:#1a3a5c;font-weight:600}
+  .admin-btn.active:hover{background:#c9962f}
+  body.admin-on{padding-top:0}
+  .admin-bar{
+    display:none;background:#fff8e6;border-bottom:1px solid #e8d9a8;
+    padding:0;
+  }
+  body.admin-on .admin-bar{display:block}
+  .admin-bar-inner{
+    max-width:1400px;margin:0 auto;padding:10px 24px;
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;
+  }
+  .admin-bar-inner .who{
+    color:#7a5a13;font-weight:500;display:flex;align-items:center;gap:6px;margin-right:auto;
+  }
+  .admin-bar-inner .who .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(47,110,60,0.2)}
+  .admin-action{
+    background:#fff;border:1px solid #e8d9a8;color:#5a4a26;
+    padding:7px 12px;border-radius:5px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:500;
+    display:inline-flex;align-items:center;gap:5px;
+  }
+  .admin-action:hover{background:var(--gold);color:#1a3a5c;border-color:var(--gold)}
+  .admin-action.danger:hover{background:#9a2222;color:#fff;border-color:#9a2222}
+
+  body.admin-on .card .card-actions{display:flex}
+  .card-actions{
+    display:none;position:absolute;top:8px;right:8px;gap:4px;z-index:2;
+  }
+  .card{position:relative}
+  .card-act{
+    background:rgba(255,255,255,0.95);border:1px solid var(--line);
+    width:28px;height:28px;border-radius:5px;cursor:pointer;display:grid;place-items:center;color:var(--ink-2);
+  }
+  .card-act:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .card-act.danger:hover{background:var(--red);border-color:var(--red);color:#fff}
+
+  /* Form fields */
+  .form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  @media(max-width:560px){.form-grid{grid-template-columns:1fr}}
+  .form-grid .field.full{grid-column:1/-1}
+  .field label{
+    display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.4px;
+    font-weight:600;margin-bottom:4px;
+  }
+  .field input, .field select, .field textarea{
+    width:100%;font-family:inherit;font-size:14px;padding:9px 11px;
+    border:1px solid var(--line);border-radius:5px;background:#fafaf6;color:var(--ink);
+    outline:none;transition:border-color .15s,background .15s;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus{border-color:var(--accent);background:#fff}
+  .field textarea{resize:vertical;min-height:60px;font-family:inherit}
+  .field .hint{font-size:11px;color:var(--muted);margin-top:3px}
+  .field input.mono, .field textarea.mono{font-family:'IBM Plex Mono',monospace}
+
+  .login-modal{max-width:420px}
+  .login-modal .modal-body{padding:24px}
+  .login-modal h3{margin:0 0 4px;font-size:18px;color:var(--ink)}
+  .login-modal .desc{color:var(--muted);font-size:13px;margin-bottom:18px}
+  .login-modal .field{margin-bottom:14px}
+  .login-error{background:#fce8e8;color:var(--red);padding:8px 12px;border-radius:5px;font-size:13px;margin-bottom:12px;border:1px solid #f0c4c4}
+
+  .import-step{margin-bottom:16px}
+  .import-step .step-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.4px;font-weight:600;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+  .import-step .step-label::before{content:"";width:14px;height:14px;border-radius:50%;background:var(--accent);color:#fff;display:inline-grid;place-items:center;font-size:10px;font-weight:700;line-height:1}
+  .file-drop{
+    border:2px dashed var(--line);border-radius:8px;padding:24px;text-align:center;
+    background:#fafaf6;cursor:pointer;transition:border-color .15s,background .15s;
+  }
+  .file-drop:hover, .file-drop.drag{border-color:var(--accent);background:#eff5fb}
+  .file-drop input{display:none}
+  .file-drop .fname{font-weight:600;color:var(--ink);margin-top:6px;font-family:'IBM Plex Mono',monospace;font-size:13px;display:none}
+  .file-drop.has-file .fname{display:block}
+  .file-drop.has-file .placeholder{display:none}
+  .radio-row{display:flex;gap:10px;flex-wrap:wrap}
+  .radio-card{
+    flex:1;min-width:160px;border:1.5px solid var(--line);border-radius:6px;padding:10px 12px;cursor:pointer;
+    background:#fafaf6;transition:border-color .15s,background .15s;
+  }
+  .radio-card:hover{border-color:var(--accent-2)}
+  .radio-card.selected{border-color:var(--accent);background:#eff5fb}
+  .radio-card .t{font-weight:600;font-size:13px;color:var(--ink);margin-bottom:2px}
+  .radio-card .d{font-size:11.5px;color:var(--muted);line-height:1.4}
+  .preview-stat{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px;
+  }
+  .preview-stat .ps{
+    background:#fafaf6;border:1px solid var(--line-soft);border-radius:5px;padding:8px 10px;
+  }
+  .preview-stat .ps .v{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:16px;color:var(--ink)}
+  .preview-stat .ps .l{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:0.3px;margin-top:2px}
+  .preview-stat .ps.ok .v{color:var(--green)}
+  .preview-stat .ps.warn .v{color:var(--amber)}
+  .preview-stat .ps.dup .v{color:var(--red)}
+
+  /* Audit log */
+  .audit-list{max-height:60vh;overflow-y:auto;border:1px solid var(--line-soft);border-radius:6px}
+  .audit-item{
+    padding:10px 14px;border-bottom:1px solid var(--line-soft);
+    display:flex;gap:12px;font-size:13px;
+  }
+  .audit-item:last-child{border-bottom:0}
+  .audit-item .a-icon{
+    width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:14px;
+  }
+  .audit-item.add .a-icon{background:#e7f1e8;color:var(--green)}
+  .audit-item.edit .a-icon{background:#e3edf7;color:#264e7a}
+  .audit-item.delete .a-icon{background:#fce8e8;color:var(--red)}
+  .audit-item.import .a-icon{background:#fff4dd;color:var(--amber)}
+  .audit-item .a-body{flex:1;min-width:0}
+  .audit-item .a-title{font-weight:500;color:var(--ink)}
+  .audit-item .a-meta{font-size:11.5px;color:var(--muted);margin-top:2px;font-family:'IBM Plex Mono',monospace}
+  .audit-item .a-detail{font-size:12px;color:var(--ink-2);margin-top:4px;background:#fafaf6;padding:6px 8px;border-radius:4px;border-left:2px solid var(--line)}
+
+  .toast{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--ink);color:#fff;padding:12px 20px;border-radius:6px;font-size:14px;
+    box-shadow:0 8px 24px -8px rgba(0,0,0,0.4);z-index:200;opacity:0;transition:all .25s;
+    pointer-events:none;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast.ok{background:var(--green)}
+  .toast.err{background:var(--red)}
+
+  .data-source-tag{
+    display:inline-flex;align-items:center;gap:4px;
+    font-size:10px;padding:1px 6px;border-radius:8px;
+    background:rgba(244,210,135,0.2);color:#f4d287;border:1px solid rgba(244,210,135,0.3);
+    font-weight:500;
+  }
+
+  /* ========= Landing / Login ========= */
+  .landing{
+    position:fixed;inset:0;z-index:1000;
+    background:
+      radial-gradient(circle at 80% 10%, rgba(244,210,135,0.12), transparent 50%),
+      radial-gradient(circle at 10% 90%, rgba(45,109,163,0.18), transparent 50%),
+      linear-gradient(160deg,#0f2540 0%,#1a3a5c 55%,#1f4e79 100%);
+    display:flex;align-items:center;justify-content:center;padding:24px;
+    color:#f6f1e3;overflow:auto;
+  }
+  body.authed .landing{display:none}
+  .landing-grid{
+    width:100%;max-width:980px;display:grid;grid-template-columns:1.1fr 1fr;gap:0;
+    background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);
+    border-radius:14px;overflow:hidden;backdrop-filter:blur(8px);
+    box-shadow:0 24px 64px -20px rgba(0,0,0,0.6);
+  }
+  @media(max-width:760px){.landing-grid{grid-template-columns:1fr}}
+  .landing-left{
+    padding:48px 44px;display:flex;flex-direction:column;gap:18px;
+    background:linear-gradient(180deg,rgba(26,58,92,0.4),rgba(15,37,64,0.6));
+    border-right:1px solid rgba(255,255,255,0.06);
+    position:relative;
+  }
+  .landing-left::after{
+    content:"";position:absolute;left:0;right:0;bottom:0;height:3px;
+    background:linear-gradient(90deg,#a37b32,#f4d287,#a37b32);
+  }
+  .landing-crest{
+    width:64px;height:64px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #f4d287, #c9962f 60%, #7a5a13);
+    display:grid;place-items:center;color:#1a3a5c;font-weight:700;font-size:22px;
+    box-shadow:inset 0 0 0 3px #f6f1e3, 0 4px 12px rgba(0,0,0,.3);
+  }
+  .landing-left h1{
+    margin:0;font-size:28px;font-weight:600;line-height:1.2;letter-spacing:0.2px;
+  }
+  .landing-left .lead{
+    color:#cdd9e6;font-size:14.5px;line-height:1.6;
+  }
+  .landing-features{
+    margin-top:auto;display:flex;flex-direction:column;gap:10px;
+    padding-top:20px;border-top:1px dashed rgba(255,255,255,0.1);
+  }
+  .lf{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#cdd9e6}
+  .lf .ic{
+    width:26px;height:26px;border-radius:6px;background:rgba(244,210,135,0.15);
+    border:1px solid rgba(244,210,135,0.25);display:grid;place-items:center;color:#f4d287;flex:none;
+  }
+  .lf .t{font-weight:500;color:#fff;font-size:13.5px}
+  .lf .d{color:#a8bccd;font-size:12px;margin-top:1px}
+  .landing-right{padding:44px 40px;display:flex;flex-direction:column;background:rgba(20,30,46,0.4)}
+  .landing-right h2{margin:0 0 4px;font-size:20px;font-weight:600;color:#fff}
+  .landing-right .sub{color:#a8bccd;font-size:13px;margin-bottom:24px}
+  .landing-right .field{margin-bottom:14px}
+  .landing-right label{
+    display:block;font-size:11px;color:#a8bccd;text-transform:uppercase;letter-spacing:0.4px;
+    font-weight:600;margin-bottom:5px;
+  }
+  .landing-right input{
+    width:100%;font-family:inherit;font-size:15px;padding:11px 13px;
+    background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);
+    color:#fff;border-radius:6px;outline:none;transition:border-color .15s,background .15s;
+  }
+  .landing-right input::placeholder{color:#7a8da0}
+  .landing-right input:focus{border-color:#f4d287;background:rgba(255,255,255,0.1)}
+  .landing-submit{
+    width:100%;padding:12px;font-family:inherit;font-size:15px;font-weight:600;
+    background:linear-gradient(180deg,#c9962f,#a37b32);color:#1a3a5c;
+    border:0;border-radius:6px;cursor:pointer;margin-top:6px;
+    transition:filter .12s;
+    display:flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .landing-submit:hover{filter:brightness(1.08)}
+  .landing-err{
+    background:rgba(154,34,34,0.2);color:#ffb5b5;border:1px solid rgba(154,34,34,0.4);
+    padding:9px 12px;border-radius:5px;font-size:13px;margin-bottom:12px;display:none;
+  }
+  .landing-err.show{display:block}
+  .landing-foot{
+    margin-top:18px;padding-top:16px;border-top:1px solid rgba(255,255,255,0.08);
+    font-size:11.5px;color:#7a8da0;line-height:1.6;
+  }
+  .landing-foot .mono{color:#f4d287}
+
+  /* role badge */
+  .role-badge{
+    display:inline-flex;align-items:center;gap:4px;
+    font-size:10px;padding:2px 7px;border-radius:8px;font-weight:600;
+    text-transform:uppercase;letter-spacing:0.4px;line-height:1;margin-left:6px;
+  }
+  .role-admin{background:#fff4dd;color:#7a5a13;border:1px solid #e8d9a8}
+  .role-editor{background:#e3edf7;color:#264e7a;border:1px solid #c9d8ea}
+  .role-viewer{background:#eef0f3;color:#3a4150;border:1px solid #d8d5cc}
+
+  /* role-based hide */
+  body.role-viewer .admin-btn,
+  body.role-viewer .card-actions{display:none !important}
+  body.role-editor #adminBtn{display:none !important}
+
+  /* User management */
+  .user-row{
+    display:grid;grid-template-columns:32px 1fr auto auto;gap:12px;align-items:center;
+    padding:10px 12px;border-bottom:1px solid var(--line-soft);font-size:13px;
+  }
+  .user-row:last-child{border-bottom:0}
+  .user-row .av{
+    width:32px;height:32px;border-radius:50%;display:grid;place-items:center;
+    background:linear-gradient(135deg,#3a6da8,#1f4e79);color:#fff;font-weight:600;font-size:13px;
+  }
+  .user-row .nm{font-weight:500;color:var(--ink)}
+  .user-row .meta{font-size:11.5px;color:var(--muted);font-family:'IBM Plex Mono',monospace}
+  .user-row select{
+    background:#fafaf6;border:1px solid var(--line);border-radius:5px;padding:4px 8px;
+    font-family:inherit;font-size:12.5px;color:var(--ink-2);
+  }
+  .user-row .del-u{
+    background:transparent;border:1px solid var(--line);color:var(--muted);
+    width:28px;height:28px;border-radius:5px;cursor:pointer;display:grid;place-items:center;
+  }
+  .user-row .del-u:hover{background:var(--red);color:#fff;border-color:var(--red)}
+  .user-row .you{font-size:10px;color:var(--green);font-weight:600;text-transform:uppercase;letter-spacing:0.4px}
+</style>
+</head>
+<body>
+  <!-- ============ Landing / Login ============ -->
+  <div class="landing" id="landing">
+    <div class="landing-grid">
+      <div class="landing-left">
+        <div class="landing-crest">ตม</div>
+        <div>
+          <div style="font-size:11px;letter-spacing:2px;color:#f4d287;text-transform:uppercase;font-weight:600;margin-bottom:6px">ระบบทะเบียนคนต่างด้าว</div>
+          <h1>ระบบสืบค้นทะเบียน<br/>ตามมติ ครม. 24 ก.ย. 67</h1>
+        </div>
+        <div class="lead">
+          ระบบบริหารจัดการและสืบค้นข้อมูลคนต่างด้าวที่ลงทะเบียน Biometrics<br/>
+          จังหวัดสุราษฎร์ธานี · ใช้สำหรับเจ้าหน้าที่ผู้ได้รับสิทธิ์เท่านั้น
+        </div>
+        <div class="landing-features">
+          <div class="lf">
+            <div class="ic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div>
+            <div><div class="t">ค้นหารวดเร็ว</div><div class="d">ค้นจากชื่อ เอกสาร นายจ้าง ทันที</div></div>
+          </div>
+          <div class="lf">
+            <div class="ic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V8a3 3 0 1 1 6 0v3"/><rect x="5" y="11" width="14" height="10" rx="2"/></svg></div>
+            <div><div class="t">ปลอดภัยและตรวจสอบได้</div><div class="d">บันทึกประวัติทุกการแก้ไข พร้อมระบุผู้ใช้</div></div>
+          </div>
+          <div class="lf">
+            <div class="ic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m22 11-3-3m0 0-3 3m3-3v8"/></svg></div>
+            <div><div class="t">บริหารผู้ใช้งาน</div><div class="d">ผู้ดูแลกำหนดสิทธิ์ Viewer / Editor / Admin</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="landing-right">
+        <h2>เข้าสู่ระบบ</h2>
+        <div class="sub">กรอกชื่อผู้ใช้และรหัสผ่านที่ผู้ดูแลกำหนดให้</div>
+        <div class="landing-err" id="landingErr"></div>
+        <form id="landingForm" autocomplete="off">
+          <div class="field">
+            <label>ชื่อผู้ใช้ (Username)</label>
+            <input id="liUser" type="text" autocomplete="username" placeholder="เช่น admin" />
+          </div>
+          <div class="field">
+            <label>รหัสผ่าน (Password)</label>
+            <input id="liPw" type="password" autocomplete="current-password" placeholder="••••••••" />
+          </div>
+          <button type="submit" class="landing-submit">
+            เข้าสู่ระบบ
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+          </button>
+        </form>
+        <div class="landing-foot">
+          <strong style="color:#cdd9e6">บัญชีเริ่มต้น (ผู้ดูแลระบบ)</strong><br/>
+          Username: <span class="mono">admin</span> · Password: <span class="mono">admin1234</span><br/>
+          เปลี่ยนรหัสผ่านและเพิ่มผู้ใช้ใหม่ได้ในเมนูผู้ดูแล หลังเข้าสู่ระบบ
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="loader" id="loader">
+    <div class="box">
+      <div class="spinner"></div>
+      <div>กำลังโหลดและจัดทำดัชนีข้อมูล…</div>
+    </div>
+  </div>
+
+  <header class="app">
+    <div class="app-bar">
+      <div class="crest">ตม</div>
+      <div class="titles">
+        <div class="title-th">ระบบค้นหาทะเบียนคนต่างด้าว</div>
+        <div class="title-sub">ตามมติ ครม. เมื่อวันที่ 24 ก.ย. 67 · จังหวัดสุราษฎร์ธานี</div>
+      </div>
+      <div class="header-stats">
+        <div class="header-stat"><div class="n" id="hs-total">—</div><div class="l">ทั้งหมด</div></div>
+        <div class="header-stat"><div class="n" id="hs-male">—</div><div class="l">ชาย</div></div>
+        <div class="header-stat"><div class="n" id="hs-female">—</div><div class="l">หญิง</div></div>
+        <div class="header-stat"><div class="n" id="hs-bio">—</div><div class="l">Biometrics</div></div>
+      </div>
+      <button class="admin-btn" id="adminBtn" title="โหมดผู้ดูแลระบบ">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span id="adminBtnLabel">เข้าสู่ระบบผู้ดูแล</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="admin-bar">
+    <div class="admin-bar-inner">
+      <div class="who"><span class="dot"></span>ผู้ดูแล: <strong id="adminWho">—</strong></div>
+      <button class="admin-action" id="actAdd"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> เพิ่มรายการ</button>
+      <button class="admin-action" id="actImport"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> นำเข้า CSV</button>
+      <button class="admin-action" id="actExport"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> ส่งออก</button>
+      <button class="admin-action" id="actAudit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> ประวัติ</button>
+      <button class="admin-action" id="actUsers"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg> ผู้ใช้งาน</button>
+      <button class="admin-action danger" id="actLogout"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg> ออกจากระบบ</button>
+    </div>
+  </div>
+
+  <div class="search-wrap">
+    <div class="search-card">
+      <div class="search-row">
+        <div class="search-input-wrap" id="searchWrap">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg>
+          <input id="searchInput" type="text" placeholder="พิมพ์ชื่อ, หมายเลขเอกสาร, หรือชื่อนายจ้าง…" autocomplete="off" />
+          <button class="clear" id="clearBtn" title="ล้าง">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+          </button>
+        </div>
+        <div class="field-toggle" id="fieldToggle">
+          <button data-field="all" class="active">ทั้งหมด</button>
+          <button data-field="name">ชื่อ</button>
+          <button data-field="doc">เลขเอกสาร</button>
+          <button data-field="employer">นายจ้าง</button>
+        </div>
+      </div>
+      <div class="search-meta">
+        <div class="results-count">พบ <strong id="resultsCount">0</strong> รายการ <span id="searchTime"></span></div>
+        <div class="right">
+          <label style="font-size:13px;color:var(--muted)">เรียงโดย:</label>
+          <select class="sort-select" id="sortSelect">
+            <option value="recent">วันที่บันทึกล่าสุด</option>
+            <option value="name">ชื่อ A→Z</option>
+            <option value="age">อายุน้อย→มาก</option>
+            <option value="age-desc">อายุมาก→น้อย</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main class="main">
+    <aside class="filters">
+      <div class="filter-head">
+        <h3>ตัวกรอง</h3>
+        <button id="clearFilters">ล้างทั้งหมด</button>
+      </div>
+      <div class="filter-section">
+        <h4>สัญชาติ</h4>
+        <div id="filter-nat"></div>
+      </div>
+      <div class="filter-section">
+        <h4>เพศ</h4>
+        <div id="filter-gender"></div>
+      </div>
+      <div class="filter-section">
+        <h4>สถานะการลงทะเบียน</h4>
+        <div id="filter-status"></div>
+      </div>
+      <div class="filter-section">
+        <h4>หน่วยงานที่บันทึก</h4>
+        <div id="filter-unit"></div>
+      </div>
+    </aside>
+
+    <section>
+      <div class="results" id="results"></div>
+    </section>
+  </main>
+
+  <div class="modal-bg" id="modalBg">
+    <div class="modal" id="modal" role="dialog" aria-modal="true"></div>
+  </div>
+
+<script>
+const FIELDS = {
+  a: 'หมายเลขคนต่างด้าว',
+  d: 'หมายเลขเอกสาร',
+  s: 'Surname',
+  f: 'Firstname',
+  m: 'Middlename',
+  g: 'เพศ',
+  n: 'สัญชาติ',
+  b: 'วันเกิด',
+  ag: 'อายุ',
+  st: 'สถานะการลงทะเบียน',
+  rs: 'เหตุผล',
+  nt: 'ข้อมูลนายจ้าง / ที่อยู่',
+  p: 'จังหวัด',
+  u: 'หน่วยงานที่บันทึก',
+  cd: 'วันที่บันทึก',
+  by: 'บันทึกโดย',
+  md: 'วันที่แก้ไขล่าสุด',
+};
+
+let DATA = [];
+let filtered = [];
+let displayed = 0;
+const PAGE = 60;
+
+const state = {
+  q: '',
+  field: 'all',
+  filters: { n: new Set(), g: new Set(), st: new Set(), u: new Set() },
+  sort: 'recent',
+};
+
+function fmtName(r){
+  const parts = [r.f, r.m, r.s].filter(x => x && x !== '-');
+  return parts.length ? parts.join(' ') : (r.s || '—');
+}
+function initial(r){
+  const n = fmtName(r);
+  return n.charAt(0).toUpperCase() || '?';
+}
+function genderClass(g){
+  if(g === 'ชาย') return 'm';
+  if(g === 'หญิง') return 'f';
+  return 'u';
+}
+function statusClass(s){
+  if(s && s.includes('Biometrics')) return 'badge-status-ok';
+  if(s === 'มีอยู่แล้ว') return 'badge-status-have';
+  return 'badge-status-other';
+}
+function shortStatus(s){
+  if(!s || s === '-') return 'ไม่ระบุ';
+  if(s.includes('Biometrics')) return 'Biometrics สำเร็จ';
+  return s;
+}
+function shortNat(n){
+  if(!n) return '—';
+  return n.replace(' / ', ' · ');
+}
+function highlight(text, q){
+  if(!q || !text) return escapeHtml(text || '');
+  const re = new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + ')', 'gi');
+  return escapeHtml(text).replace(re, '<mark class="hl">$1</mark>');
+}
+function escapeHtml(s){
+  return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function parseCD(s){
+  // "28/06/2025 11:38"
+  if(!s) return 0;
+  const m = s.match(/(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?/);
+  if(!m) return 0;
+  return new Date(+m[3], +m[2]-1, +m[1], +(m[4]||0), +(m[5]||0)).getTime();
+}
+
+function matchesQuery(r, q, field){
+  if(!q) return true;
+  const ql = q.toLowerCase();
+  const inName = (r.s+' '+r.f+' '+r.m).toLowerCase().includes(ql);
+  const inDoc = (r.a+' '+r.d).toLowerCase().includes(ql);
+  const inEmp = (r.nt||'').toLowerCase().includes(ql);
+  if(field === 'name') return inName;
+  if(field === 'doc') return inDoc;
+  if(field === 'employer') return inEmp;
+  return inName || inDoc || inEmp;
+}
+
+function applyFilters(){
+  const t0 = performance.now();
+  const q = state.q.trim();
+  const f = state.filters;
+  filtered = DATA.filter(r => {
+    if(f.n.size && !f.n.has(r.n)) return false;
+    if(f.g.size && !f.g.has(r.g)) return false;
+    if(f.st.size && !f.st.has(r.st)) return false;
+    if(f.u.size && !f.u.has(r.u)) return false;
+    return matchesQuery(r, q, state.field);
+  });
+  // sort
+  if(state.sort === 'name'){
+    filtered.sort((a,b) => fmtName(a).localeCompare(fmtName(b)));
+  } else if(state.sort === 'age'){
+    filtered.sort((a,b) => (+a.ag||999) - (+b.ag||999));
+  } else if(state.sort === 'age-desc'){
+    filtered.sort((a,b) => (+b.ag||0) - (+a.ag||0));
+  } else {
+    filtered.sort((a,b) => parseCD(b.cd) - parseCD(a.cd));
+  }
+  const dt = (performance.now() - t0).toFixed(0);
+  document.getElementById('resultsCount').textContent = filtered.length.toLocaleString('th-TH');
+  document.getElementById('searchTime').textContent = q || hasFilters() ? `· ${dt} ms` : '';
+  displayed = 0;
+  render();
+}
+
+function hasFilters(){
+  return Object.values(state.filters).some(s => s.size);
+}
+
+function render(){
+  const root = document.getElementById('results');
+  if(filtered.length === 0){
+    root.innerHTML = `
+      <div class="empty">
+        <div class="big">⌕</div>
+        <h3>ไม่พบรายการที่ตรงกัน</h3>
+        <div>ลองเปลี่ยนคำค้น หรือล้างตัวกรองที่เลือกไว้</div>
+      </div>`;
+    return;
+  }
+  const slice = filtered.slice(0, displayed + PAGE);
+  displayed = slice.length;
+  const q = state.q.trim();
+  const cards = slice.map((r, i) => cardHTML(r, i, q)).join('');
+  let html = cards;
+  if(displayed < filtered.length){
+    html += `<div class="load-more"><button id="loadMore">แสดงอีก ${Math.min(PAGE, filtered.length - displayed).toLocaleString('th-TH')} รายการ (เหลือ ${(filtered.length - displayed).toLocaleString('th-TH')})</button></div>`;
+  }
+  root.innerHTML = html;
+  document.querySelectorAll('.card').forEach(el => {
+    el.addEventListener('click', (e) => {
+      if(e.target.closest('.card-act')) return;
+      openModal(+el.dataset.idx);
+    });
+  });
+  document.querySelectorAll('.edit-act').forEach(el => {
+    el.addEventListener('click', e => { e.stopPropagation(); openEditForm(+el.dataset.idx); });
+  });
+  document.querySelectorAll('.del-act').forEach(el => {
+    el.addEventListener('click', e => { e.stopPropagation(); deleteRecord(+el.dataset.idx); });
+  });
+  const lm2 = document.getElementById('loadMore');
+  if(lm2) lm2.addEventListener('click', () => render());
+}
+
+function cardHTML(r, idx, q){
+  const name = fmtName(r);
+  const gc = genderClass(r.g);
+  const sc = statusClass(r.st);
+  return `
+    <div class="card" data-idx="${idx}">
+      <div class="card-actions">
+        <button class="card-act edit-act" data-idx="${idx}" title="แก้ไข"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="m18.5 2.5 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+        <button class="card-act danger del-act" data-idx="${idx}" title="ลบ"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+      </div>
+      <div class="card-top">
+        <div class="avatar ${gc}">${escapeHtml(initial(r))}</div>
+        <div class="name-block">
+          <div class="name">${highlight(name, q)}</div>
+          <div class="meta">
+            <span class="badge badge-gender-${gc}">${escapeHtml(r.g||'—')}${r.ag && r.ag !== '-' ? ' · '+r.ag+' ปี' : ''}</span>
+            <span class="badge badge-nat">${escapeHtml(shortNat(r.n))}</span>
+          </div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="row"><div class="k">เลขต่างด้าว</div><div class="v mono">${highlight(r.a, q)}</div></div>
+        <div class="row"><div class="k">เอกสาร</div><div class="v mono">${highlight(r.d, q)}</div></div>
+        <div class="row"><div class="k">นายจ้าง</div><div class="v">${highlight(r.nt, q) || '<span style="color:var(--muted)">—</span>'}</div></div>
+        <div class="row"><div class="k">สถานะ</div><div class="v"><span class="badge ${sc}">${escapeHtml(shortStatus(r.st))}</span></div></div>
+      </div>
+      <div class="card-foot">
+        <div class="doc">${escapeHtml(r.cd)}</div>
+        <div class="view">ดูรายละเอียด →</div>
+      </div>
+    </div>`;
+}
+
+function openModal(idx){
+  const r = filtered[idx];
+  if(!r) return;
+  const name = fmtName(r);
+  const gc = genderClass(r.g);
+  const sc = statusClass(r.st);
+  const cells = [
+    ['a','mono'], ['d','mono'], ['s'], ['f'], ['m'],
+    ['g'], ['n'], ['b','mono'], ['ag','mono'],
+    ['st'], ['rs'], ['nt','full'],
+    ['p'], ['u','full'],
+    ['cd','mono'], ['by','mono'], ['md','mono'],
+  ];
+  const html = `
+    <div class="modal-head">
+      <div class="avatar ${gc}">${escapeHtml(initial(r))}</div>
+      <div class="info">
+        <h2>${escapeHtml(name)}</h2>
+        <div class="sub">
+          <span class="badge badge-gender-${gc}" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.2)">${escapeHtml(r.g||'—')}${r.ag && r.ag !== '-' ? ' · '+r.ag+' ปี' : ''}</span>
+          <span class="badge badge-nat" style="background:rgba(255,255,255,0.12);color:#f4d287;border-color:rgba(244,210,135,0.3)">${escapeHtml(shortNat(r.n))}</span>
+          <span class="badge ${sc}">${escapeHtml(shortStatus(r.st))}</span>
+        </div>
+      </div>
+      <button class="close" id="modalClose" aria-label="ปิด">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="grid">
+        ${cells.map(([k,cls]) => {
+          const val = r[k] || '—';
+          const full = (cls||'').includes('full') ? ' full' : '';
+          const mono = (cls||'').includes('mono') ? ' mono' : '';
+          return `<div class="cell${full}"><div class="k">${FIELDS[k]||k}</div><div class="v${mono}">${escapeHtml(val)}</div></div>`;
+        }).join('')}
+      </div>
+      <div class="print-stamp">เอกสารพิมพ์เพื่อการอ้างอิง · ${new Date().toLocaleString('th-TH')} · ระบบค้นหาทะเบียนคนต่างด้าวตามมติ ครม. 24 ก.ย. 67</div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="modalCloseBtn">ปิด</button>
+      <button class="btn primary" id="modalPrint">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"></path><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect width="12" height="8" x="6" y="14"></rect></svg>
+        พิมพ์ / บันทึก PDF
+      </button>
+    </div>`;
+  document.getElementById('modal').innerHTML = html;
+  document.getElementById('modalBg').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  document.getElementById('modalClose').addEventListener('click', closeModal);
+  document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+  document.getElementById('modalPrint').addEventListener('click', () => window.print());
+}
+function closeModal(){
+  document.getElementById('modalBg').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function buildFilters(){
+  const counts = { n:{}, g:{}, st:{}, u:{} };
+  for(const r of DATA){
+    counts.n[r.n] = (counts.n[r.n]||0) + 1;
+    counts.g[r.g] = (counts.g[r.g]||0) + 1;
+    counts.st[r.st] = (counts.st[r.st]||0) + 1;
+    counts.u[r.u] = (counts.u[r.u]||0) + 1;
+  }
+  renderFilterGroup('filter-nat', 'n', counts.n);
+  renderFilterGroup('filter-gender', 'g', counts.g);
+  renderFilterGroup('filter-status', 'st', counts.st, true);
+  renderFilterGroup('filter-unit', 'u', counts.u, true);
+}
+function renderFilterGroup(elId, key, obj, shorten){
+  const sorted = Object.entries(obj).sort((a,b) => b[1]-a[1]);
+  const root = document.getElementById(elId);
+  root.innerHTML = sorted.map(([val,c]) => {
+    const lbl = shorten && val && val.includes('Biometrics') ? 'Biometrics สำเร็จ' : (val || 'ไม่ระบุ');
+    return `<label class="filter-opt">
+      <input type="checkbox" data-key="${key}" value="${escapeHtml(val)}" />
+      <span class="label" title="${escapeHtml(val)}">${escapeHtml(lbl)}</span>
+      <span class="count">${c.toLocaleString('th-TH')}</span>
+    </label>`;
+  }).join('');
+  root.querySelectorAll('input').forEach(inp => {
+    inp.addEventListener('change', e => {
+      const set = state.filters[key];
+      if(e.target.checked) set.add(e.target.value);
+      else set.delete(e.target.value);
+      applyFilters();
+    });
+  });
+}
+
+function clearFilters(){
+  for(const k of Object.keys(state.filters)) state.filters[k].clear();
+  document.querySelectorAll('aside.filters input[type=checkbox]').forEach(i => i.checked = false);
+  applyFilters();
+}
+
+// ===== init =====
+let debounceT;
+function init(){
+  document.getElementById('hs-total').textContent = DATA.length.toLocaleString('th-TH');
+  let male=0, female=0, bio=0;
+  for(const r of DATA){
+    if(r.g === 'ชาย') male++;
+    else if(r.g === 'หญิง') female++;
+    if(r.st && r.st.includes('Biometrics')) bio++;
+  }
+  document.getElementById('hs-male').textContent = male.toLocaleString('th-TH');
+  document.getElementById('hs-female').textContent = female.toLocaleString('th-TH');
+  document.getElementById('hs-bio').textContent = bio.toLocaleString('th-TH');
+
+  buildFilters();
+
+  const input = document.getElementById('searchInput');
+  const wrap = document.getElementById('searchWrap');
+  input.addEventListener('input', e => {
+    state.q = e.target.value;
+    wrap.classList.toggle('has-value', !!state.q);
+    clearTimeout(debounceT);
+    debounceT = setTimeout(applyFilters, 120);
+  });
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    input.value = ''; state.q = '';
+    wrap.classList.remove('has-value');
+    applyFilters(); input.focus();
+  });
+  document.querySelectorAll('#fieldToggle button').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('#fieldToggle button').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      state.field = b.dataset.field;
+      applyFilters();
+    });
+  });
+  document.getElementById('sortSelect').addEventListener('change', e => {
+    state.sort = e.target.value;
+    applyFilters();
+  });
+  document.getElementById('clearFilters').addEventListener('click', clearFilters);
+  document.getElementById('modalBg').addEventListener('click', e => {
+    if(e.target.id === 'modalBg') closeModal();
+  });
+  document.addEventListener('keydown', e => {
+    if(e.key === 'Escape') closeModal();
+    if(e.key === '/' && document.activeElement !== input){
+      e.preventDefault();
+      input.focus();
+    }
+  });
+
+  applyFilters();
+  document.getElementById('loader').classList.add('hide');
+  initAdmin();
+}
+
+// ===== Admin / Edit / Audit =====
+const STORE_KEY = 'foreignWorkerDb_v1';
+const USERS_KEY = 'foreignWorkerUsers_v1';
+const AUDIT_KEY = 'foreignWorkerAudit_v1';
+const SESSION_KEY = 'foreignWorkerSession_v2';
+const ROLES = {
+  admin:  {label:'ผู้ดูแลระบบ', cls:'role-admin',  canEdit:true,  canManage:true},
+  editor: {label:'ผู้แก้ไข',     cls:'role-editor', canEdit:true,  canManage:false},
+  viewer: {label:'ผู้ดู',        cls:'role-viewer', canEdit:false, canManage:false},
+};
+
+let currentUser = null; // {username, role}
+let auditLog = [];
+
+async function sha256(s){
+  const buf = new TextEncoder().encode(s);
+  const h = await crypto.subtle.digest('SHA-256', buf);
+  return Array.from(new Uint8Array(h)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+async function loadUsers(){
+  let users;
+  try{ users = JSON.parse(localStorage.getItem(USERS_KEY) || 'null'); }catch(e){}
+  if(!users || !users.length){
+    users = [{username:'admin', role:'admin', pw: await sha256('admin1234'), createdAt: Date.now()}];
+    localStorage.setItem(USERS_KEY, JSON.stringify(users));
+  }
+  return users;
+}
+function saveUsers(users){ localStorage.setItem(USERS_KEY, JSON.stringify(users)); }
+
+function loadStored(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){
+      const parsed = JSON.parse(raw);
+      if(parsed && Array.isArray(parsed.records)) return parsed.records;
+    }
+  }catch(e){}
+  return null;
+}
+function saveStored(){
+  try{
+    localStorage.setItem(STORE_KEY, JSON.stringify({records: DATA, savedAt: Date.now()}));
+  }catch(e){ toast('บันทึกไม่สำเร็จ: '+e.message, 'err'); }
+}
+function loadAudit(){
+  try{ auditLog = JSON.parse(localStorage.getItem(AUDIT_KEY) || '[]'); }catch(e){ auditLog = []; }
+}
+function saveAudit(){
+  try{ localStorage.setItem(AUDIT_KEY, JSON.stringify(auditLog.slice(-1000))); }catch(e){}
+}
+function logAction(type, title, detail){
+  if(!adminUser) return;
+  auditLog.unshift({type, title, detail, user: adminUser, at: Date.now()});
+  saveAudit();
+}
+
+function toast(msg, kind){
+  let t = document.getElementById('toast');
+  if(!t){
+    t = document.createElement('div'); t.id='toast'; t.className='toast';
+    document.body.appendChild(t);
+  }
+  t.className = 'toast' + (kind ? ' '+kind : '') + ' show';
+  t.textContent = msg;
+  clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove('show'), 2400);
+}
+
+async function initAdmin(){
+  loadAudit();
+  await loadUsers();
+  document.getElementById('actAdd').addEventListener('click', () => openEditForm(-1));
+  document.getElementById('actImport').addEventListener('click', openImport);
+  document.getElementById('actExport').addEventListener('click', openExport);
+  document.getElementById('actAudit').addEventListener('click', openAudit);
+  document.getElementById('actUsers').addEventListener('click', openUsers);
+  document.getElementById('actLogout').addEventListener('click', logout);
+  document.getElementById('adminBtn').addEventListener('click', openAdminMenu);
+}
+
+function roleMeta(r){ return ROLES[r] || ROLES.viewer; }
+
+function setAdminUI(){
+  const u = currentUser;
+  document.body.classList.remove('role-admin','role-editor','role-viewer','authed','admin-on');
+  if(!u) return;
+  document.body.classList.add('authed');
+  const meta = roleMeta(u.role);
+  document.body.classList.add('role-'+u.role);
+  if(meta.canEdit) document.body.classList.add('admin-on');
+  const btn = document.getElementById('adminBtn');
+  btn.classList.add('active');
+  document.getElementById('adminBtnLabel').innerHTML = escapeHtml(u.username) + ' <span class="role-badge '+meta.cls+'">'+meta.label+'</span>';
+  document.getElementById('adminWho').innerHTML = escapeHtml(u.username) + ' <span class="role-badge '+meta.cls+'">'+meta.label+'</span>';
+}
+
+async function tryLandingLogin(){
+  const u = document.getElementById('liUser').value.trim();
+  const pw = document.getElementById('liPw').value;
+  const err = document.getElementById('landingErr');
+  err.classList.remove('show');
+  if(!u || !pw){ err.textContent='กรุณากรอกชื่อผู้ใช้และรหัสผ่าน'; err.classList.add('show'); return; }
+  const users = await loadUsers();
+  const h = await sha256(pw);
+  const found = users.find(x => x.username.toLowerCase() === u.toLowerCase() && x.pw === h);
+  if(!found){ err.textContent='ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง'; err.classList.add('show'); return; }
+  currentUser = {username: found.username, role: found.role};
+  localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+  setAdminUI();
+  document.getElementById('liPw').value = '';
+  toast('ยินดีต้อนรับ, '+found.username, 'ok');
+}
+
+function logout(){
+  if(currentUser) logAction('edit', 'ออกจากระบบ', currentUser.username);
+  currentUser = null;
+  localStorage.removeItem(SESSION_KEY);
+  setAdminUI();
+  toast('ออกจากระบบแล้ว');
+}
+
+function openAdminMenu(){
+  const meta = roleMeta(currentUser.role);
+  showModal(`
+    <div class="modal-head"><div class="info"><h2 style="font-size:18px">บัญชีของฉัน</h2>
+      <div class="sub" style="font-size:12px">${escapeHtml(currentUser.username)} · ${meta.label}</div></div>
+      <button class="close" onclick="closeModal()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <button class="btn" style="width:100%;justify-content:flex-start;margin-bottom:8px" onclick="closeModal();openChangePw()">เปลี่ยนรหัสผ่านของฉัน</button>
+      ${meta.canManage?`<button class="btn" style="width:100%;justify-content:flex-start;margin-bottom:8px" onclick="closeModal();openUsers()">จัดการผู้ใช้งาน</button>`:''}
+      ${meta.canEdit?`<button class="btn" style="width:100%;justify-content:flex-start;margin-bottom:8px" onclick="closeModal();openAudit()">ประวัติการแก้ไข (${auditLog.length})</button>`:''}
+      ${meta.canManage?`<button class="btn" style="width:100%;justify-content:flex-start;color:var(--red);margin-bottom:8px" onclick="closeModal();resetData()">รีเซ็ตเป็นข้อมูลต้นฉบับ</button>`:''}
+      <button class="btn" style="width:100%;justify-content:flex-start" onclick="closeModal();logout()">ออกจากระบบ</button>
+    </div>
+  `, 'login-modal');
+}
+
+async function openUsers(){
+  if(!roleMeta(currentUser.role).canManage){ toast('สำหรับผู้ดูแลเท่านั้น','err'); return; }
+  const users = await loadUsers();
+  showModal(`
+    <div class="modal-head"><div class="info"><h2 style="font-size:18px">จัดการผู้ใช้งาน</h2>
+      <div class="sub" style="font-size:12px">${users.length} บัญชี · ผู้ดูแลกำหนดสิทธิ์ได้</div></div>
+      <button class="close" onclick="closeModal()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="modal-body" style="padding:0">
+      <div style="padding:14px 18px;border-bottom:1px solid var(--line-soft);background:#fafaf6">
+        <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;margin-bottom:8px">เพิ่มผู้ใช้ใหม่</div>
+        <div id="newUserErr" class="login-error" style="display:none;margin-bottom:8px"></div>
+        <div style="display:grid;grid-template-columns:1.2fr 1.2fr 1fr auto;gap:8px">
+          <input id="nuName" type="text" placeholder="ชื่อผู้ใช้" />
+          <input id="nuPw" type="text" placeholder="รหัสผ่าน (อย่างน้อย 4 ตัว)" />
+          <select id="nuRole">
+            <option value="viewer">ผู้ดู (Viewer)</option>
+            <option value="editor">ผู้แก้ไข (Editor)</option>
+            <option value="admin">ผู้ดูแล (Admin)</option>
+          </select>
+          <button class="btn primary" id="nuAdd">เพิ่ม</button>
+        </div>
+      </div>
+      <div id="userList"></div>
+    </div>
+  `);
+  renderUserList();
+  document.getElementById('nuAdd').addEventListener('click', addNewUser);
+}
+
+async function renderUserList(){
+  const users = await loadUsers();
+  const list = document.getElementById('userList');
+  if(!list) return;
+  list.innerHTML = users.map((u, i) => {
+    const meta = roleMeta(u.role);
+    const isMe = u.username === currentUser.username;
+    return `<div class="user-row">
+      <div class="av">${escapeHtml(u.username.charAt(0).toUpperCase())}</div>
+      <div>
+        <div class="nm">${escapeHtml(u.username)} ${isMe?'<span class="you">· คุณ</span>':''}</div>
+        <div class="meta">สร้างเมื่อ ${new Date(u.createdAt||Date.now()).toLocaleDateString('th-TH')}</div>
+      </div>
+      <select data-i="${i}" class="u-role" ${isMe?'disabled':''}>
+        <option value="viewer"${u.role==='viewer'?' selected':''}>ผู้ดู</option>
+        <option value="editor"${u.role==='editor'?' selected':''}>ผู้แก้ไข</option>
+        <option value="admin"${u.role==='admin'?' selected':''}>ผู้ดูแล</option>
+      </select>
+      ${isMe ? '<span style="width:28px"></span>' : `<button class="del-u" data-i="${i}" title="ลบบัญชี"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6 18 20a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>`}
+    </div>`;
+  }).join('');
+  list.querySelectorAll('.u-role').forEach(s => s.addEventListener('change', async e => {
+    const us = await loadUsers();
+    const i = +e.target.dataset.i;
+    us[i].role = e.target.value;
+    saveUsers(us);
+    logAction('edit', 'เปลี่ยนสิทธิ์ผู้ใช้', us[i].username+' → '+roleMeta(e.target.value).label);
+    toast('เปลี่ยนสิทธิ์แล้ว','ok');
+    renderUserList();
+  }));
+  list.querySelectorAll('.del-u').forEach(b => b.addEventListener('click', async e => {
+    const us = await loadUsers();
+    const i = +e.currentTarget.dataset.i;
+    if(!confirm('ลบบัญชี "'+us[i].username+'" ?')) return;
+    const removed = us.splice(i,1)[0];
+    saveUsers(us);
+    logAction('delete', 'ลบบัญชีผู้ใช้', removed.username);
+    toast('ลบบัญชีแล้ว','ok');
+    renderUserList();
+  }));
+}
+
+async function addNewUser(){
+  const name = document.getElementById('nuName').value.trim();
+  const pw = document.getElementById('nuPw').value;
+  const role = document.getElementById('nuRole').value;
+  const err = document.getElementById('newUserErr');
+  err.style.display='none';
+  const show = m => { err.textContent=m; err.style.display='block'; };
+  if(!name || !/^[a-zA-Z0-9._-]{2,32}$/.test(name)) return show('ชื่อผู้ใช้ต้องเป็นตัวอักษร/ตัวเลข 2-32 ตัว');
+  if(pw.length < 4) return show('รหัสผ่านต้องมีอย่างน้อย 4 ตัวอักษร');
+  const users = await loadUsers();
+  if(users.some(x => x.username.toLowerCase() === name.toLowerCase())) return show('ชื่อผู้ใช้นี้มีอยู่แล้ว');
+  users.push({username:name, role, pw: await sha256(pw), createdAt: Date.now()});
+  saveUsers(users);
+  logAction('add', 'เพิ่มบัญชีผู้ใช้', name+' ('+roleMeta(role).label+')');
+  document.getElementById('nuName').value='';
+  document.getElementById('nuPw').value='';
+  toast('เพิ่มผู้ใช้สำเร็จ','ok');
+  renderUserList();
+}
+
+function openChangePw(){
+  showModal(`
+    <div class="modal-head"><div class="info"><h2 style="font-size:18px">เปลี่ยนรหัสผ่าน</h2></div>
+      <button class="close" onclick="closeModal()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div id="cpErr" style="display:none" class="login-error"></div>
+      <div class="field" style="margin-bottom:12px"><label>รหัสปัจจุบัน</label><input id="cpOld" type="password"/></div>
+      <div class="field" style="margin-bottom:12px"><label>รหัสใหม่</label><input id="cpNew" type="password"/></div>
+      <div class="field"><label>ยืนยันรหัสใหม่</label><input id="cpNew2" type="password"/></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal()">ยกเลิก</button>
+      <button class="btn primary" id="cpGo">บันทึก</button>
+    </div>
+  `, 'login-modal');
+  document.getElementById('cpGo').addEventListener('click', async () => {
+    const o = document.getElementById('cpOld').value;
+    const n = document.getElementById('cpNew').value;
+    const n2 = document.getElementById('cpNew2').value;
+    const err = document.getElementById('cpErr');
+    const users = await loadUsers();
+    const me = users.find(x => x.username === currentUser.username);
+    if(!me || (await sha256(o)) !== me.pw){ err.style.display='block'; err.textContent='รหัสปัจจุบันไม่ถูกต้อง'; return;}
+    if(n.length < 4){ err.style.display='block'; err.textContent='รหัสใหม่ต้องมีอย่างน้อย 4 ตัวอักษร'; return; }
+    if(n !== n2){ err.style.display='block'; err.textContent='รหัสใหม่ไม่ตรงกัน'; return; }
+    me.pw = await sha256(n);
+    saveUsers(users);
+    logAction('edit', 'เปลี่ยนรหัสผ่านของตนเอง', currentUser.username);
+    closeModal();
+    toast('เปลี่ยนรหัสสำเร็จ', 'ok');
+  });
+}
+
+function resetData(){
+  if(!confirm('ยืนยันการรีเซ็ตเป็นข้อมูลต้นฉบับ? การแก้ไขทั้งหมดจะหายไป')) return;
+  localStorage.removeItem(STORE_KEY);
+  location.reload();
+}
+
+const FIELD_DEFS = [
+  {k:'a', l:'หมายเลขคนต่างด้าว', mono:true, req:true},
+  {k:'d', l:'หมายเลขเอกสาร / Passport', mono:true},
+  {k:'f', l:'Firstname'},
+  {k:'m', l:'Middlename'},
+  {k:'s', l:'Surname'},
+  {k:'g', l:'เพศ', opts:['ชาย','หญิง','ไม่ทราบ']},
+  {k:'n', l:'สัญชาติ', opts:['MYANMAR / เมียนมา','LAO / ลาว','CAMBODIAN / กัมพูชา','VIETNAMESE / เวียดนาม','MOROCCAN / โมร็อกโก']},
+  {k:'b', l:'วันเกิด (DD/MM/YYYY)', mono:true},
+  {k:'ag', l:'อายุ', mono:true},
+  {k:'st', l:'สถานะการลงทะเบียน', opts:['การลงทะเบียน Biometrics สำเร็จ','มีอยู่แล้ว','-']},
+  {k:'rs', l:'เหตุผล'},
+  {k:'p', l:'จังหวัด'},
+  {k:'u', l:'หน่วยงานที่บันทึก', full:true},
+  {k:'nt', l:'ข้อมูลนายจ้าง / ที่อยู่', full:true, textarea:true},
+];
+
+function openEditForm(idx){
+  const isNew = idx < 0;
+  const r = isNew ? {a:'',d:'',s:'',f:'-',m:'-',g:'ชาย',n:'MYANMAR / เมียนมา',b:'',st:'การลงทะเบียน Biometrics สำเร็จ',rs:'ตามมติ ครม. เมื่อวันที่ 24 ก.ย.67',nt:'',p:'สุราษฎร์ธานี',u:'บก.ตม.6/ตม.จว.สุราษฎร์ธานี',ag:''} : {...filtered[idx]};
+  showModal(`
+    <div class="modal-head"><div class="info"><h2 style="font-size:18px">${isNew?'เพิ่มรายการใหม่':'แก้ไขรายการ'}</h2>
+      <div class="sub" style="font-size:12px">${isNew?'กรอกข้อมูลให้ครบถ้วน':escapeHtml(fmtName(r))}</div></div>
+      <button class="close" onclick="closeModal()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        ${FIELD_DEFS.map(f => {
+          const cls = f.full ? 'field full' : 'field';
+          const v = escapeHtml(r[f.k]||'');
+          const m = f.mono?' mono':'';
+          let inp;
+          if(f.opts) inp = `<select data-k="${f.k}">${f.opts.map(o=>`<option value="${escapeHtml(o)}"${r[f.k]===o?' selected':''}>${escapeHtml(o)}</option>`).join('')}</select>`;
+          else if(f.textarea) inp = `<textarea data-k="${f.k}" class="${m}">${v}</textarea>`;
+          else inp = `<input type="text" data-k="${f.k}" class="${m}" value="${v}" />`;
+          return `<div class="${cls}"><label>${f.l}${f.req?' *':''}</label>${inp}</div>`;
+        }).join('')}
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal()">ยกเลิก</button>
+      <button class="btn primary" id="saveRec">${isNew?'เพิ่มรายการ':'บันทึกการแก้ไข'}</button>
+    </div>
+  `);
+  document.getElementById('saveRec').addEventListener('click', () => {
+    const newR = {...r};
+    document.querySelectorAll('[data-k]').forEach(el => { newR[el.dataset.k] = el.value.trim(); });
+    if(!newR.a){ toast('กรุณากรอกหมายเลขคนต่างด้าว', 'err'); return; }
+    // duplicate check
+    const dup = DATA.find((x,i) => (x.a===newR.a || (newR.d && x.d===newR.d)) && (isNew || x !== filtered[idx]));
+    if(dup){ if(!confirm('พบรายการซ้ำ (เลข '+dup.a+' / '+dup.d+') ต้องการบันทึกต่อหรือไม่?')) return; }
+
+    const now = new Date();
+    const ts = `${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}/${now.getFullYear()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+    newR.md = ts;
+    if(isNew){
+      newR.cd = ts; newR.by = adminUser;
+      DATA.unshift(newR);
+      logAction('add', 'เพิ่มรายการ: '+fmtName(newR), 'AL: '+newR.a);
+      toast('เพิ่มรายการสำเร็จ', 'ok');
+    } else {
+      const realIdx = DATA.indexOf(filtered[idx]);
+      const old = DATA[realIdx];
+      const changes = [];
+      for(const f of FIELD_DEFS){ if(old[f.k] !== newR[f.k]) changes.push(`${f.l}: "${old[f.k]||''}" → "${newR[f.k]||''}"`); }
+      DATA[realIdx] = newR;
+      logAction('edit', 'แก้ไข: '+fmtName(newR), changes.join('\n') || 'ไม่มีการเปลี่ยนแปลง');
+      toast('บันทึกการแก้ไขสำเร็จ', 'ok');
+    }
+    saveStored();
+    refreshAfterChange();
+    closeModal();
+  });
+}
+
+function deleteRecord(idx){
+  const r = filtered[idx];
+  if(!r) return;
+  if(!confirm(`ยืนยันการลบรายการ "${fmtName(r)}" (${r.a})?`)) return;
+  const realIdx = DATA.indexOf(r);
+  DATA.splice(realIdx, 1);
+  logAction('delete', 'ลบรายการ: '+fmtName(r), 'AL: '+r.a+' · Doc: '+r.d);
+  saveStored();
+  refreshAfterChange();
+  toast('ลบรายการแล้ว', 'ok');
+}
+
+function refreshAfterChange(){
+  document.getElementById('hs-total').textContent = DATA.length.toLocaleString('th-TH');
+  let male=0,female=0,bio=0;
+  for(const r of DATA){ if(r.g==='ชาย')male++; else if(r.g==='หญิง')female++; if(r.st&&r.st.includes('Biometrics'))bio++; }
+  document.getElementById('hs-male').textContent = male.toLocaleString('th-TH');
+  document.getElementById('hs-female').textContent = female.toLocaleString('th-TH');
+  document.getElementById('hs-bio').textContent = bio.toLocaleString('th-TH');
+  buildFilters();
+  // restore checked filters
+  for(const k of Object.keys(state.filters)){
+    state.filters[k].forEach(v => {
+      const cb = document.querySelector(`aside.filters input[data-key="${k}"][value="${CSS.escape(v)}"]`);
+      if(cb) cb.checked = true;
+    });
+  }
+  applyFilters();
+}
+
+// ===== Import CSV =====
+function parseCSVText(text){
+  const rows=[]; let row=[]; let f=''; let q=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){f+='"';i++;}else q=false;} else f+=c; }
+    else { if(c==='"')q=true; else if(c===','){row.push(f);f='';} else if(c==='\n'){row.push(f);rows.push(row);row=[];f='';} else if(c!=='\r')f+=c; }
+  }
+  if(f.length||row.length){row.push(f);rows.push(row);}
+  return rows;
+}
+
+let importBuffer = null;
+
+function openImport(){
+  showModal(`
+    <div class="modal-head"><div class="info"><h2 style="font-size:18px">นำเข้าข้อมูลจาก CSV</h2>
+      <div class="sub" style="font-size:12px">รองรับไฟล์รูปแบบเดียวกับต้นฉบับ (31 คอลัมน์)</div></div>
+      <button class="close" onclick="closeModal()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="import-step">
+        <div class="step-label">เลือกไฟล์ CSV</div>
+        <label class="file-drop" id="fileDrop">
+          <input type="file" id="fileInput" accept=".csv,text/csv" />
+          <div class="placeholder">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--muted)"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <div style="margin-top:6px;color:var(--ink-2);font-size:13px">คลิก หรือลากไฟล์ CSV มาวางที่นี่</div>
+          </div>
+          <div class="fname" id="fileName"></div>
+        </label>
+      </div>
+      <div class="import-step">
+        <div class="step-label">โหมดการนำเข้า</div>
+        <div class="radio-row" id="modeRow">
+          <div class="radio-card selected" data-mode="append"><div class="t">เพิ่มต่อท้าย (Append)</div><div class="d">เก็บข้อมูลเดิม + เพิ่มจาก CSV ใหม่</div></div>
+          <div class="radio-card" data-mode="replace"><div class="t">แทนที่ทั้งหมด (Replace)</div><div class="d">ลบข้อมูลเดิมและใช้ CSV ใหม่</div></div>
+        </div>
+      </div>
+      <div class="import-step">
+        <div class="step-label">การจัดการรายการซ้ำ</div>
+        <div class="radio-row" id="dupRow">
+          <div class="radio-card selected" data-dup="skip"><div class="t">ข้ามรายการซ้ำ</div><div class="d">ใช้ข้อมูลเดิม ไม่เขียนทับ</div></div>
+          <div class="radio-card" data-dup="overwrite"><div class="t">เขียนทับด้วยข้อมูลใหม่</div><div class="d">ใช้ข้อมูลจาก CSV ทับเดิม</div></div>
+          <div class="radio-card" data-dup="keepboth"><div class="t">เก็บทั้งคู่</div><div class="d">บันทึกเป็น 2 รายการแยก</div></div>
+        </div>
+        <div class="hint" style="font-size:11.5px;color:var(--muted);margin-top:6px">เกณฑ์ตรวจซ้ำ: หมายเลขคนต่างด้าว (AL$...) <em>หรือ</em> หมายเลขเอกสาร</div>
+      </div>
+      <div id="importPreview" style="display:none">
+        <div class="step-label">สรุปก่อนนำเข้า</div>
+        <div class="preview-stat" id="previewStats"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal()">ยกเลิก</button>
+      <button class="btn primary" id="importGo" disabled style="opacity:0.5">นำเข้า</button>
+    </div>
+  `);
+  let mode='append', dup='skip';
+  document.querySelectorAll('#modeRow .radio-card').forEach(c => c.addEventListener('click', () => {
+    document.querySelectorAll('#modeRow .radio-card').forEach(x=>x.classList.remove('selected'));
+    c.classList.add('selected'); mode=c.dataset.mode; updatePreview();
+  }));
+  document.querySelectorAll('#dupRow .radio-card').forEach(c => c.addEventListener('click', () => {
+    document.querySelectorAll('#dupRow .radio-card').forEach(x=>x.classList.remove('selected'));
+    c.classList.add('selected'); dup=c.dataset.dup; updatePreview();
+  }));
+  const drop = document.getElementById('fileDrop');
+  const fi = document.getElementById('fileInput');
+  fi.addEventListener('change', e => handleFile(e.target.files[0]));
+  ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('drag');}));
+  ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('drag');}));
+  drop.addEventListener('drop', e => { if(e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
+
+  function handleFile(file){
+    if(!file) return;
+    document.getElementById('fileName').textContent = file.name;
+    drop.classList.add('has-file');
+    const fr = new FileReader();
+    fr.onload = () => {
+      try{
+        const rows = parseCSVText(fr.result);
+        if(rows.length < 2){ toast('ไฟล์ CSV ว่าง', 'err'); return; }
+        const recs = [];
+        for(let i=1;i<rows.length;i++){
+          const r = rows[i]; if(r.length<5) continue;
+          recs.push({a:r[0],d:r[1],s:r[2],f:r[3],m:r[4],g:r[5],n:r[6],b:r[7],st:r[8],rs:r[9],nt:r[10],p:r[11],u:r[12],cd:r[13],by:r[14],md:r[15],ag:r[16]});
+        }
+        importBuffer = recs;
+        document.getElementById('importPreview').style.display = 'block';
+        updatePreview();
+      }catch(e){ toast('อ่านไฟล์ไม่สำเร็จ: '+e.message, 'err'); }
+    };
+    fr.readAsText(file, 'utf-8');
+  }
+
+  function updatePreview(){
+    if(!importBuffer) return;
+    const existing = new Map();
+    DATA.forEach(r => { if(r.a) existing.set('a:'+r.a, r); if(r.d) existing.set('d:'+r.d, r); });
+    let dups=0, news=0;
+    for(const r of importBuffer){
+      const isDup = (r.a && existing.has('a:'+r.a)) || (r.d && existing.has('d:'+r.d));
+      if(isDup) dups++; else news++;
+    }
+    const finalCount = mode==='replace' ? importBuffer.length : (dup==='keepboth' ? DATA.length+importBuffer.length : DATA.length+news);
+    document.getElementById('previewStats').innerHTML = `
+      <div class="ps"><div class="v">${importBuffer.length.toLocaleString('th-TH')}</div><div class="l">ใน CSV</div></div>
+      <div class="ps ok"><div class="v">${news.toLocaleString('th-TH')}</div><div class="l">รายการใหม่</div></div>
+      <div class="ps dup"><div class="v">${dups.toLocaleString('th-TH')}</div><div class="l">ซ้ำกับเดิม</div></div>
+      <div class="ps warn"><div class="v">${finalCount.toLocaleString('th-TH')}</div><div class="l">ผลรวมหลังนำเข้า</div></div>
+    `;
+    const btn = document.getElementById('importGo');
+    btn.disabled = false; btn.style.opacity = 1;
+  }
+
+  document.getElementById('importGo').addEventListener('click', () => {
+    if(!importBuffer) return;
+    if(mode==='replace'){
+      if(!confirm(`แทนที่ข้อมูลทั้งหมด ${DATA.length.toLocaleString('th-TH')} รายการด้วย ${importBuffer.length.toLocaleString('th-TH')} รายการ?`)) return;
+      DATA.length = 0;
+      DATA.push(...importBuffer);
+      logAction('import', 'นำเข้า CSV (แทนที่ทั้งหมด)', `${importBuffer.length} รายการ`);
+    } else {
+      const existing = new Map();
+      DATA.forEach((r,i) => { if(r.a) existing.set('a:'+r.a, i); if(r.d) existing.set('d:'+r.d, i); });
+      let added=0, updated=0, skipped=0;
+      for(const r of importBuffer){
+        const dupIdx = (r.a && existing.get('a:'+r.a)) ?? (r.d && existing.get('d:'+r.d));
+        if(dupIdx !== undefined && dupIdx !== false){
+          if(dup==='skip'){ skipped++; }
+          else if(dup==='overwrite'){ DATA[dupIdx] = r; updated++; }
+          else { DATA.push(r); added++; }
+        } else { DATA.push(r); added++; if(r.a) existing.set('a:'+r.a, DATA.length-1); }
+      }
+      logAction('import', 'นำเข้า CSV (เพิ่มต่อท้าย)', `เพิ่ม ${added} · อัพเดท ${updated} · ข้าม ${skipped}`);
+    }
+    saveStored();
+    refreshAfterChange();
+    closeModal();
+    toast('นำเข้าข้อมูลสำเร็จ', 'ok');
+    importBuffer = null;
+  });
+}
+
+// ===== Export =====
+function openExport(){
+  showModal(`
+    <div class="modal-head"><div class="info"><h2 style="font-size:18px">ส่งออกข้อมูล</h2>
+      <div class="sub" style="font-size:12px">บันทึกฐานข้อมูล ${DATA.length.toLocaleString('th-TH')} รายการ</div></div>
+      <button class="close" onclick="closeModal()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <button class="btn" style="width:100%;justify-content:flex-start;margin-bottom:8px" id="expCsv">ส่งออกเป็น CSV (เปิดใน Excel)</button>
+      <button class="btn" style="width:100%;justify-content:flex-start;margin-bottom:8px" id="expJson">ส่งออกเป็น JSON (สำรองไฟล์)</button>
+      <button class="btn" style="width:100%;justify-content:flex-start;margin-bottom:8px" id="expFiltered">ส่งออกเฉพาะผลค้นหาปัจจุบัน (CSV) — ${filtered.length.toLocaleString('th-TH')} รายการ</button>
+      <button class="btn" style="width:100%;justify-content:flex-start" id="expAudit">ส่งออกประวัติการแก้ไข (CSV)</button>
+    </div>
+  `);
+  const dl = (name, content, type) => {
+    const blob = new Blob(['\ufeff'+content], {type});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href=url; a.download=name; a.click();
+    setTimeout(()=>URL.revokeObjectURL(url), 1000);
+  };
+  const toCSV = (recs) => {
+    const headers = ['หมายเลขคนต่างด้าว','หมายเลขเอกสาร','Surname','Firstname','Middlename','เพศ','สัญชาติ','วันเกิด','สถานะการลงทะเบียน','เหตุผล','หมายเหตุ','จังหวัด','หน่วยงานที่บันทึก','วันที่บันทึก','บันทึกโดย','วันที่แก้ไขล่าสุด','อายุ'];
+    const keys = ['a','d','s','f','m','g','n','b','st','rs','nt','p','u','cd','by','md','ag'];
+    const esc = s => `"${String(s||'').replace(/"/g,'""')}"`;
+    return headers.map(esc).join(',') + '\n' + recs.map(r => keys.map(k => esc(r[k])).join(',')).join('\n');
+  };
+  const stamp = new Date().toISOString().slice(0,10);
+  document.getElementById('expCsv').addEventListener('click', () => { dl(`workers-${stamp}.csv`, toCSV(DATA), 'text/csv'); toast('ดาวน์โหลด CSV','ok'); });
+  document.getElementById('expJson').addEventListener('click', () => { dl(`workers-${stamp}.json`, JSON.stringify(DATA), 'application/json'); toast('ดาวน์โหลด JSON','ok'); });
+  document.getElementById('expFiltered').addEventListener('click', () => { dl(`workers-filtered-${stamp}.csv`, toCSV(filtered), 'text/csv'); toast('ดาวน์โหลด CSV (ผลค้นหา)','ok'); });
+  document.getElementById('expAudit').addEventListener('click', () => {
+    const csv = '"เวลา","ประเภท","ผู้ใช้","หัวข้อ","รายละเอียด"\n' + auditLog.map(a => [new Date(a.at).toLocaleString('th-TH'),a.type,a.user,a.title,(a.detail||'').replace(/\n/g,' | ')].map(s=>`"${String(s).replace(/"/g,'""')}"`).join(',')).join('\n');
+    dl(`audit-${stamp}.csv`, csv, 'text/csv'); toast('ดาวน์โหลดประวัติ','ok');
+  });
+}
+
+// ===== Audit log viewer =====
+function openAudit(){
+  const ICON = {add:'+', edit:'✎', delete:'×', import:'⇣'};
+  showModal(`
+    <div class="modal-head"><div class="info"><h2 style="font-size:18px">ประวัติการแก้ไข</h2>
+      <div class="sub" style="font-size:12px">${auditLog.length.toLocaleString('th-TH')} รายการ · เก็บล่าสุด 1,000 รายการ</div></div>
+      <button class="close" onclick="closeModal()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="modal-body">
+      ${auditLog.length===0 ? '<div style="text-align:center;color:var(--muted);padding:30px">ยังไม่มีประวัติการแก้ไข</div>' :
+        '<div class="audit-list">'+auditLog.map(a => `
+          <div class="audit-item ${a.type}">
+            <div class="a-icon">${ICON[a.type]||'•'}</div>
+            <div class="a-body">
+              <div class="a-title">${escapeHtml(a.title)}</div>
+              <div class="a-meta">${escapeHtml(a.user)} · ${new Date(a.at).toLocaleString('th-TH')}</div>
+              ${a.detail ? `<div class="a-detail">${escapeHtml(a.detail).replace(/\n/g,'<br>')}</div>` : ''}
+            </div>
+          </div>`).join('')+'</div>'}
+    </div>
+    <div class="modal-foot">
+      ${auditLog.length>0 ? '<button class="btn" id="clearAud" style="color:var(--red)">ล้างประวัติ</button>' : ''}
+      <button class="btn primary" onclick="closeModal()">ปิด</button>
+    </div>
+  `);
+  const ca = document.getElementById('clearAud');
+  if(ca) ca.addEventListener('click', () => {
+    if(!confirm('ล้างประวัติการแก้ไขทั้งหมด?')) return;
+    auditLog = []; saveAudit(); closeModal(); toast('ล้างประวัติแล้ว');
+  });
+}
+
+function showModal(html, extraClass){
+  const m = document.getElementById('modal');
+  m.className = 'modal' + (extraClass ? ' '+extraClass : '');
+  m.innerHTML = html;
+  document.getElementById('modalBg').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+// ===== auth boot =====
+async function boot(){
+  await loadUsers();
+  // restore session
+  try{
+    const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+    if(s && s.username){
+      const users = await loadUsers();
+      const u = users.find(x => x.username === s.username);
+      if(u){ currentUser = {username:u.username, role:u.role}; }
+      else { localStorage.removeItem(SESSION_KEY); }
+    }
+  }catch(e){}
+  if(currentUser){ startApp(); }
+  else { document.getElementById('loader').classList.add('hide'); }
+}
+function startApp(){
+  setAdminUI();
+  document.getElementById('landing').style.display = 'none';
+  if(window.__appStarted) return;
+  window.__appStarted = true;
+  const stored = loadStored();
+  if(stored){ DATA = stored; init(); }
+  else {
+    fetch(window.__resources ? window.__resources.dataJson : 'data.json')
+      .then(r => r.json())
+      .then(d => { DATA = d; init(); })
+      .catch(err => {
+        document.getElementById('loader').innerHTML = '<div class="box"><div style="color:var(--red)">โหลดข้อมูลไม่สำเร็จ: '+err.message+'</div></div>';
+      });
+  }
+}
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('landingForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    await tryLandingLogin();
+    if(currentUser) startApp();
+  });
+});
+boot();
+</script>
+</body>
+</html>
